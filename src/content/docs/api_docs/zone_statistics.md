@@ -48,13 +48,14 @@ https://api.deelfietsdashboard.nl/dashboard-api/stats_v2/availability_stats?aggr
 
 Available parameters:
 
-- apikey
-- aggregation_level
-- group_by
-- aggregation_function
-- zone_ids
-- start_time
-- end_time
+- `apikey`
+- `aggregation_level`: `5m`, `15m`, `hour`, `day`, `week` or `month`
+- `group_by`: `operator`
+- `aggregation_function`: `MAX`, `MIN` or `AVG`
+- `zone_ids`: comma-separated list of zone ids
+- `start_time`
+- `end_time`
+- `operators` (optional): comma-separated list of operator ids to count in `totals`, for example `check,lime`. Without this parameter all operators are counted.
 
 Example response:
 
@@ -81,10 +82,40 @@ Example response:
                 "time": "2023-07-11T14:00:00Z"
             },
             // ...
+        ],
+        "totals": [
+            {
+                "total": 1,
+                "time": "2023-07-11T08:00:00Z"
+            },
+            {
+                "total": 1,
+                "time": "2023-07-11T09:00:00Z"
+            },
+            {
+                "total": 1,
+                "time": "2023-07-11T10:00:00Z"
+            },
+            {
+                "total": 2,
+                "time": "2023-07-11T14:00:00Z"
+            },
+            // ...
         ]
     }
 }
 ```
+
+### How the values are calculated
+
+The number of vehicles in every zone is counted about every 5 minutes. Each count is a measurement.
+
+- `values` has one object per time bucket, with one key per operator. The value is the `aggregation_function` over the measurements in that bucket, of the number of vehicles of that operator in the selected zones. With `MAX` it is the highest number of vehicles of that operator that was parked at the same moment.
+- `totals` has one object per time bucket. The value is the `aggregation_function` over the measurements in that bucket, of the number of vehicles of all operators together. With `MAX` it is the highest number of vehicles that was parked in the selected zones at the same moment.
+
+Do not add up the operator values to get a total. Operators usually reach their maximum at different moments, so that sum is higher than the number of vehicles that was ever parked at the same time. For example: if Check has 27 vehicles in a hub in the morning and Lime has 8 in the evening, the operator values for that day are 27 and 8, but `totals` can be 29. Use `totals` instead, for example to determine the capacity a hub needs.
+
+A measurement only stores operators that have at least one vehicle in the zone. With `MIN` and `AVG`, moments without vehicles are therefore not taken into account.
 
 ## Rentals
 
